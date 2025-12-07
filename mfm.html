@@ -1,0 +1,1057 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مركز الإرشاد الجعفري</title>
+    
+    <!-- مكتبة Tailwind CSS عبر CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome عبر CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- خط Cairo عبر CDN -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Supabase JS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.38.4/dist/umd/supabase.min.js"></script>
+    
+    <!-- إعداد Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary': 'hsl(176, 98%, 24%)',
+                        'accent': 'hsl(45, 45%, 65%)',
+                        'text': 'hsl(45, 30%, 85%)',
+                        'card': 'hsl(176, 35%, 12%)',
+                        'body': 'hsl(176, 40%, 10%)',
+                        'input': 'hsl(176, 30%, 20%)'
+                    },
+                    fontFamily: {
+                        'cairo': ['Cairo', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- الأنماط المخصصة -->
+    <style>
+        * {
+            font-family: 'Cairo', sans-serif;
+        }
+        
+        body {
+            background-color: hsl(176, 40%, 10%);
+            color: hsl(45, 30%, 85%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .card {
+            background-color: hsl(176, 35%, 12%);
+        }
+        
+        input, textarea {
+            background-color: hsl(176, 30%, 20%);
+            border: 1px solid hsl(176, 35%, 25%);
+        }
+        
+        input:focus, textarea:focus {
+            border-color: hsl(176, 98%, 24%);
+            outline: none;
+        }
+        
+        /* أنماط الصفحات */
+        .page {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .page.active {
+            display: block;
+            opacity: 1;
+        }
+        
+        /* محمل الدوران */
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            border-top: 3px solid hsl(176, 98%, 24%);
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        
+        .spinner-small {
+            width: 20px;
+            height: 20px;
+            border-width: 2px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* التأثيرات */
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        /* شريط التنقل السفلي -->
+        #bottom-nav {
+            box-shadow: 0 -5px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        /* التأثير عند النقر */
+        .btn-effect:active {
+            transform: scale(0.98);
+        }
+        
+        /* تخصيص شريط التمرير */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: hsl(176, 35%, 12%);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: hsl(176, 98%, 24%);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: hsl(176, 98%, 30%);
+        }
+        
+        /* الرسالة الترحيبية */
+        .welcome-message {
+            animation: welcomeSlide 0.5s ease-out;
+        }
+        
+        @keyframes welcomeSlide {
+            from {
+                transform: translateY(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body class="font-cairo bg-body text-text" dir="rtl">
+    <!-- شاشة التحويل المؤقتة -->
+    <div id="transition-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-body hidden">
+        <div class="text-center">
+            <div class="spinner mx-auto mb-4"></div>
+            <p class="text-primary text-lg font-bold">جاري تحويلك إلى الصفحة الرئيسية...</p>
+        </div>
+    </div>
+    
+    <!-- المحتوى الرئيسي -->
+    <main class="container mx-auto px-4 pb-24 pt-6 max-w-3xl">
+        
+        <!-- صفحة الدخول (الافتراضية) -->
+        <div id="login-page" class="page active fade-in">
+            <header class="text-center mb-12">
+                <h1 class="text-4xl font-bold mb-4 text-primary">مركز الإرشاد الجعفري</h1>
+                <p class="text-accent text-lg">بوابة المعرفة والاستشارات الدينية</p>
+            </header>
+            
+            <div class="card rounded-2xl shadow-2xl p-8 mb-8">
+                <h2 class="text-2xl font-bold mb-6 text-center" id="auth-title">تسجيل الدخول</h2>
+                
+                <div id="login-error" class="bg-red-900/50 border border-red-700 rounded-lg p-4 mb-6 text-right hidden">
+                    <p id="login-error-text"></p>
+                </div>
+                
+                <div id="login-success" class="bg-green-900/50 border border-green-700 rounded-lg p-4 mb-6 text-right hidden">
+                    <p id="login-success-text"></p>
+                </div>
+                
+                <form id="login-form" class="space-y-6">
+                    <div>
+                        <label for="email" class="block mb-2 text-right">البريد الإلكتروني</label>
+                        <input type="email" id="email" required 
+                               class="w-full p-4 rounded-xl text-right focus:ring-2 focus:ring-primary focus:border-transparent"
+                               placeholder="example@email.com">
+                    </div>
+                    
+                    <div>
+                        <label for="password" class="block mb-2 text-right">كلمة المرور</label>
+                        <input type="password" id="password" required 
+                               class="w-full p-4 rounded-xl text-right focus:ring-2 focus:ring-primary focus:border-transparent"
+                               placeholder="أدخل كلمة المرور">
+                    </div>
+                    
+                    <button type="submit" id="auth-main-btn" 
+                            class="w-full bg-primary hover:bg-primary/90 text-white font-bold py-4 rounded-xl text-lg btn-effect transition duration-300">
+                        <span id="auth-btn-text">تسجيل الدخول</span>
+                        <div id="auth-spinner" class="spinner spinner-small mx-2 hidden"></div>
+                    </button>
+                </form>
+                
+                <div class="mt-6 text-center">
+                    <p class="text-accent mb-4">ليس لديك حساب؟</p>
+                    <button id="toggle-register" class="text-primary hover:underline font-semibold">
+                        إنشاء حساب جديد
+                    </button>
+                </div>
+            </div>
+            
+            <div class="text-center text-sm text-gray-400">
+                <p>تطبيق "مركز الإرشاد الجعفري" - بوابة المعرفة الدينية المتخصصة</p>
+            </div>
+        </div>
+        
+        <!-- الصفحة الرئيسية (عرض المنشورات) -->
+        <div id="home-page" class="page">
+            <header class="flex justify-between items-center mb-8">
+                <h1 class="text-3xl font-bold text-primary">المنشورات</h1>
+                <button id="admin-btn" class="bg-primary text-white px-4 py-2 rounded-lg btn-effect hidden">
+                    <i class="fas fa-plus ml-2"></i> إضافة منشور
+                </button>
+            </header>
+            
+            <div id="posts-container" class="space-y-6">
+                <!-- سيتم ملء المنشورات هنا عبر JavaScript -->
+                <div class="text-center py-12">
+                    <div class="spinner mx-auto"></div>
+                    <p class="mt-4 text-accent">جاري تحميل المنشورات...</p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- صفحة إدارة المنشورات (للأدمن) -->
+        <div id="admin-page" class="page">
+            <header class="mb-8">
+                <h1 class="text-3xl font-bold text-primary mb-2">نشر منشور جديد</h1>
+                <p class="text-accent">هذه الصفحة مخصصة للمشرفين فقط</p>
+            </header>
+            
+            <div class="card rounded-2xl shadow-2xl p-6 mb-8">
+                <form id="post-form" class="space-y-6">
+                    <div id="admin-error" class="bg-red-900/50 border border-red-700 rounded-lg p-4 text-right hidden">
+                        <p id="admin-error-text"></p>
+                    </div>
+                    
+                    <div id="admin-success" class="bg-green-900/50 border border-green-700 rounded-lg p-4 text-right hidden">
+                        <p id="admin-success-text"></p>
+                    </div>
+                    
+                    <div>
+                        <label for="post-title" class="block mb-2 text-right font-semibold">عنوان المنشور</label>
+                        <input type="text" id="post-title" required 
+                               class="w-full p-4 rounded-xl text-right focus:ring-2 focus:ring-primary focus:border-transparent">
+                    </div>
+                    
+                    <div>
+                        <label for="post-content" class="block mb-2 text-right font-semibold">محتوى المنشور</label>
+                        <textarea id="post-content" rows="8" required 
+                                  class="w-full p-4 rounded-xl text-right focus:ring-2 focus:ring-primary focus:border-transparent"></textarea>
+                    </div>
+                    
+                    <div class="flex gap-4">
+                        <button type="button" id="cancel-post" 
+                                class="flex-1 bg-gray-700 hover:bg-gray-600 text-white font-bold py-3 rounded-xl btn-effect transition duration-300">
+                            إلغاء
+                        </button>
+                        <button type="submit" id="publish-btn" 
+                                class="flex-1 bg-primary hover:bg-primary/90 text-white font-bold py-3 rounded-xl btn-effect transition duration-300">
+                            <span id="publish-btn-text">نشر المنشور</span>
+                            <div id="publish-spinner" class="spinner spinner-small mx-2 hidden"></div>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- صفحة الحساب -->
+        <div id="account-page" class="page">
+            <header class="mb-8">
+                <h1 class="text-3xl font-bold text-primary">حساب المستخدم</h1>
+            </header>
+            
+            <div class="card rounded-2xl shadow-2xl p-8 mb-8">
+                <div class="text-center mb-8">
+                    <div class="w-24 h-24 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-user text-primary text-4xl"></i>
+                    </div>
+                    <h2 id="user-name" class="text-2xl font-bold mb-2"></h2>
+                    <p id="user-email" class="text-accent"></p>
+                    <div id="admin-badge" class="bg-primary/20 text-primary px-4 py-1 rounded-full text-sm font-semibold inline-block mt-3 hidden">
+                        <i class="fas fa-crown ml-1"></i> مشرف
+                    </div>
+                </div>
+                
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center p-4 bg-input/50 rounded-xl">
+                        <span>حالة الحساب</span>
+                        <span class="text-green-400 font-semibold">نشط</span>
+                    </div>
+                    
+                    <button id="logout-btn" 
+                            class="w-full bg-red-900/30 hover:bg-red-900/50 text-red-300 border border-red-700 font-bold py-4 rounded-xl btn-effect transition duration-300 mt-8">
+                        <i class="fas fa-sign-out-alt ml-2"></i> تسجيل الخروج
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- شريط التنقل السفلي -->
+    <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 bg-card border-t border-gray-800 py-3 hidden">
+        <div class="container mx-auto px-4 max-w-3xl">
+            <div class="flex justify-around">
+                <button id="nav-home" class="nav-btn flex flex-col items-center text-primary">
+                    <i class="fas fa-home text-2xl mb-1"></i>
+                    <span class="text-xs">الرئيسية</span>
+                </button>
+                
+                <button id="nav-account" class="nav-btn flex flex-col items-center text-text hover:text-accent">
+                    <i class="fas fa-user text-2xl mb-1"></i>
+                    <span class="text-xs">حسابي</span>
+                </button>
+                
+                <button id="nav-notifications" class="nav-btn flex flex-col items-center text-text hover:text-accent relative">
+                    <i class="fas fa-bell text-2xl mb-1"></i>
+                    <span class="text-xs">الإشعارات</span>
+                    <span id="notification-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center hidden">0</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- JavaScript Code -->
+    <script>
+        // بيانات Supabase - المفاتيح العامة
+        const SUPABASE_URL = 'https://iasmlkgbrdkrznpxqueo.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_lYQzPrl-sIaHKmcq9CAn_A_2Y8HXT7v';
+        
+        // تهيئة عميل Supabase
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        
+        // المتغيرات العامة
+        let currentUser = null;
+        let isAdminUser = false;
+        let isRegisterMode = false;
+        let authInitialized = false;
+        
+        // تهيئة التطبيق عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('✅ التطبيق محمل');
+            
+            // إعداد معالجي الأحداث
+            setupEventListeners();
+            
+            // التحقق من حالة المصادقة
+            checkAuthStatus();
+        });
+        
+        // إعداد معالجي الأحداث
+        function setupEventListeners() {
+            console.log('🔄 إعداد معالجي الأحداث');
+            
+            // نموذج تسجيل الدخول/التسجيل
+            document.getElementById('login-form').addEventListener('submit', handleAuth);
+            
+            // تبديل بين تسجيل الدخول والتسجيل
+            document.getElementById('toggle-register').addEventListener('click', toggleRegisterMode);
+            
+            // أزرار التنقل السفلي
+            document.getElementById('nav-home').addEventListener('click', () => showPage('home-page'));
+            document.getElementById('nav-account').addEventListener('click', () => showPage('account-page'));
+            document.getElementById('nav-notifications').addEventListener('click', showNotifications);
+            
+            // زر الإدارة (للمشرفين)
+            document.getElementById('admin-btn').addEventListener('click', () => showPage('admin-page'));
+            
+            // نموذج نشر المنشور
+            document.getElementById('post-form').addEventListener('submit', createPost);
+            document.getElementById('cancel-post').addEventListener('click', () => showPage('home-page'));
+            
+            // زر تسجيل الخروج
+            document.getElementById('logout-btn').addEventListener('click', handleLogout);
+            
+            // الاستماع لتغييرات المصادقة
+            supabase.auth.onAuthStateChange((event, session) => {
+                console.log('🔐 تغيير حالة المصادقة:', event);
+                
+                currentUser = session?.user || null;
+                
+                if (event === 'SIGNED_IN') {
+                    console.log('✅ تم تسجيل الدخول بنجاح');
+                    handleSignedIn();
+                } else if (event === 'SIGNED_OUT') {
+                    console.log('🚪 تم تسجيل الخروج');
+                    handleSignedOut();
+                } else if (event === 'TOKEN_REFRESHED') {
+                    console.log('🔄 تم تحديث التوكن');
+                }
+            });
+        }
+        
+        // التحقق من حالة المصادقة
+        async function checkAuthStatus() {
+            try {
+                console.log('🔍 التحقق من حالة المصادقة...');
+                const { data, error } = await supabase.auth.getSession();
+                
+                if (error) {
+                    console.error('❌ خطأ في جلسة المصادقة:', error);
+                    showPage('login-page');
+                    return;
+                }
+                
+                console.log('📊 بيانات الجلسة:', data);
+                
+                if (data.session) {
+                    currentUser = data.session.user;
+                    console.log('👤 المستخدم الحالي:', currentUser.email);
+                    await handleSignedIn();
+                } else {
+                    console.log('⚠️ لا يوجد مستخدم مسجل الدخول');
+                    showPage('login-page');
+                }
+            } catch (error) {
+                console.error('❌ خطأ غير متوقع:', error);
+                showPage('login-page');
+            }
+        }
+        
+        // التعامل مع تسجيل الدخول/التسجيل
+        async function handleAuth(event) {
+            event.preventDefault();
+            console.log('🔐 بدء عملية المصادقة...');
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const authBtn = document.getElementById('auth-main-btn');
+            const authBtnText = document.getElementById('auth-btn-text');
+            const authSpinner = document.getElementById('auth-spinner');
+            
+            // التحقق من صحة البيانات
+            if (!email || !password) {
+                showErrorMessage('يرجى ملء جميع الحقول المطلوبة');
+                return;
+            }
+            
+            console.log('📧 محاولة تسجيل الدخول بـ:', email);
+            
+            // إظهار حالة التحميل
+            authBtn.disabled = true;
+            authBtnText.classList.add('hidden');
+            authSpinner.classList.remove('hidden');
+            
+            // إخفاء رسائل الخطأ/النجاح السابقة
+            hideMessages();
+            
+            try {
+                if (isRegisterMode) {
+                    // التسجيل
+                    console.log('📝 إنشاء حساب جديد');
+                    const { data, error } = await supabase.auth.signUp({
+                        email,
+                        password,
+                        options: {
+                            emailRedirectTo: window.location.origin
+                        }
+                    });
+                    
+                    if (error) throw error;
+                    
+                    console.log('✅ تم إنشاء الحساب:', data);
+                    showSuccessMessage('تم إنشاء الحساب بنجاح! يرجى التحقق من بريدك الإلكتروني لتأكيد الحساب.');
+                    
+                    // إعادة تعيين النموذج
+                    document.getElementById('login-form').reset();
+                    
+                    // العودة إلى وضع تسجيل الدخول
+                    toggleRegisterMode();
+                } else {
+                    // تسجيل الدخول
+                    console.log('🔑 محاولة تسجيل الدخول');
+                    const { data, error } = await supabase.auth.signInWithPassword({
+                        email,
+                        password
+                    });
+                    
+                    if (error) {
+                        console.error('❌ خطأ في تسجيل الدخول:', error);
+                        throw error;
+                    }
+                    
+                    console.log('🎉 تسجيل الدخول ناجح:', data);
+                    
+                    // إظهار شاشة التحويل
+                    showTransitionScreen();
+                    
+                    // إعادة تعيين النموذج
+                    document.getElementById('login-form').reset();
+                    
+                    // التحويل إلى الصفحة الرئيسية بعد فترة وجيزة
+                    setTimeout(() => {
+                        console.log('🔄 التحويل إلى الصفحة الرئيسية...');
+                        // سيتم التعامل مع التحويل عبر onAuthStateChange
+                    }, 1000);
+                }
+            } catch (error) {
+                console.error('❌ خطأ في المصادقة:', error);
+                showErrorMessage(getAuthErrorMessage(error.message));
+            } finally {
+                // إعادة تعيين حالة الزر
+                authBtn.disabled = false;
+                authBtnText.classList.remove('hidden');
+                authSpinner.classList.add('hidden');
+            }
+        }
+        
+        // إظهار شاشة التحويل
+        function showTransitionScreen() {
+            console.log('🔄 إظهار شاشة التحويل');
+            document.getElementById('transition-screen').classList.remove('hidden');
+        }
+        
+        // إخفاء شاشة التحويل
+        function hideTransitionScreen() {
+            console.log('👁️ إخفاء شاشة التحويل');
+            document.getElementById('transition-screen').classList.add('hidden');
+        }
+        
+        // تبديل وضع التسجيل/تسجيل الدخول
+        function toggleRegisterMode() {
+            isRegisterMode = !isRegisterMode;
+            
+            const title = document.getElementById('auth-title');
+            const submitBtn = document.getElementById('auth-btn-text');
+            const toggleBtn = document.getElementById('toggle-register');
+            
+            if (isRegisterMode) {
+                title.textContent = 'إنشاء حساب جديد';
+                submitBtn.textContent = 'إنشاء حساب';
+                toggleBtn.textContent = 'لديك حساب بالفعل؟ تسجيل الدخول';
+            } else {
+                title.textContent = 'تسجيل الدخول';
+                submitBtn.textContent = 'تسجيل الدخول';
+                toggleBtn.textContent = 'ليس لديك حساب؟ إنشاء حساب جديد';
+            }
+            
+            // إخفاء رسائل الخطأ/النجاح
+            hideMessages();
+        }
+        
+        // التعامل مع تسجيل الدخول الناجح
+        async function handleSignedIn() {
+            console.log('🔄 بدء handleSignedIn');
+            
+            if (!currentUser) {
+                console.error('❌ لا يوجد مستخدم في handleSignedIn');
+                return;
+            }
+            
+            console.log('👤 معالجة تسجيل الدخول للمستخدم:', currentUser.email);
+            
+            // التحقق من صلاحية المشرف
+            await checkAdmin(currentUser.id);
+            
+            // تحديث صفحة الحساب
+            updateAccountPage();
+            
+            // إخفاء شاشة التحويل إذا كانت ظاهرة
+            hideTransitionScreen();
+            
+            // إظهار التنقل السفلي
+            document.getElementById('bottom-nav').classList.remove('hidden');
+            
+            // التحويل المباشر إلى الصفحة الرئيسية
+            console.log('🏠 التحويل إلى الصفحة الرئيسية');
+            showPage('home-page');
+            
+            // تحميل المنشورات
+            loadPosts();
+            
+            // عرض رسالة ترحيبية
+            showWelcomeToast();
+        }
+        
+        // عرض رسالة ترحيبية
+        function showWelcomeToast() {
+            if (!currentUser) return;
+            
+            const username = currentUser.email.split('@')[0];
+            const messages = [
+                `مرحباً ${username}! نورت مركز الإرشاد الجعفري.`,
+                `أهلاً وسهلاً ${username}! نتمنى لك تجربة مفيدة.`,
+                `حياك الله ${username}! نورت بيت العلم والمعرفة.`
+            ];
+            
+            const randomMessage = messages[Math.floor(Math.random() * messages.length)];
+            
+            // إنشاء وإظهار رسالة ترحيبية
+            const toast = document.createElement('div');
+            toast.className = 'fixed top-4 right-4 bg-primary text-white p-4 rounded-xl shadow-2xl z-50 animate-fadeIn';
+            toast.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-hand-peace text-2xl ml-3"></i>
+                    <div>
+                        <p class="font-bold">${randomMessage}</p>
+                        <p class="text-sm opacity-80">تم تسجيل الدخول بنجاح</p>
+                    </div>
+                    <button class="mr-auto text-white hover:text-gray-200" onclick="this.parentElement.parentElement.remove()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(toast);
+            
+            // إزالة الرسالة بعد 5 ثوان
+            setTimeout(() => {
+                if (toast.parentElement) {
+                    toast.remove();
+                }
+            }, 5000);
+        }
+        
+        // التعامل مع تسجيل الخروج
+        async function handleSignedOut() {
+            console.log('🔄 بدء handleSignedOut');
+            
+            currentUser = null;
+            isAdminUser = false;
+            
+            // إخفاء التنقل السفلي
+            document.getElementById('bottom-nav').classList.add('hidden');
+            
+            // إخفاء زر الإدارة
+            document.getElementById('admin-btn').classList.add('hidden');
+            
+            // التحويل المباشر إلى صفحة الدخول
+            console.log('🔐 العودة إلى صفحة الدخول');
+            showPage('login-page');
+            
+            // إعادة تعيين النموذج
+            document.getElementById('login-form').reset();
+        }
+        
+        // تسجيل الخروج
+        async function handleLogout() {
+            try {
+                console.log('🚪 محاولة تسجيل الخروج...');
+                const { error } = await supabase.auth.signOut();
+                if (error) throw error;
+                console.log('✅ تم تسجيل الخروج بنجاح');
+            } catch (error) {
+                console.error('❌ خطأ في تسجيل الخروج:', error);
+                showErrorMessage('حدث خطأ أثناء تسجيل الخروج. يرجى المحاولة مرة أخرى.');
+            }
+        }
+        
+        // التحقق من صلاحيات المشرف
+        async function checkAdmin(userId) {
+            try {
+                console.log('👑 التحقق من صلاحيات المشرف للمستخدم:', userId);
+                const { data, error } = await supabase
+                    .from('app_admin_roles')
+                    .select('user_id')
+                    .eq('user_id', userId)
+                    .maybeSingle();
+                
+                if (error) {
+                    console.error('❌ خطأ في التحقق من صلاحيات المشرف:', error);
+                    isAdminUser = false;
+                    return;
+                }
+                
+                isAdminUser = !!data;
+                console.log('👑 هل المستخدم مشرف؟', isAdminUser);
+                
+                // إظهار/إخفاء زر الإدارة
+                const adminBtn = document.getElementById('admin-btn');
+                if (isAdminUser) {
+                    adminBtn.classList.remove('hidden');
+                } else {
+                    adminBtn.classList.add('hidden');
+                }
+                
+                // تحديث شارة المشرف في صفحة الحساب
+                const adminBadge = document.getElementById('admin-badge');
+                if (isAdminUser) {
+                    adminBadge.classList.remove('hidden');
+                } else {
+                    adminBadge.classList.add('hidden');
+                }
+            } catch (error) {
+                console.error('❌ خطأ غير متوقع في التحقق من المشرف:', error);
+                isAdminUser = false;
+            }
+        }
+        
+        // تحديث صفحة الحساب
+        function updateAccountPage() {
+            if (!currentUser) return;
+            
+            console.log('📱 تحديث صفحة الحساب');
+            
+            // عرض اسم المستخدم (مشتق من الإيميل)
+            const email = currentUser.email;
+            const username = email.split('@')[0];
+            
+            document.getElementById('user-name').textContent = username;
+            document.getElementById('user-email').textContent = email;
+        }
+        
+        // عرض الصفحة المحددة
+        function showPage(pageId) {
+            console.log('📄 محاولة عرض الصفحة:', pageId);
+            
+            // التحقق من المصادقة لجميع الصفحات باستثناء صفحة الدخول
+            if (pageId !== 'login-page' && !currentUser) {
+                console.warn('⛔ تم رفض الوصول: المستخدم غير مسجل الدخول');
+                showPage('login-page');
+                return;
+            }
+            
+            // التحقق من صلاحيات المشرف لصفحة الإدارة
+            if (pageId === 'admin-page' && !isAdminUser) {
+                console.warn('⛔ تم رفض الوصول: المستخدم ليس مشرفاً');
+                showPage('home-page');
+                return;
+            }
+            
+            // إخفاء جميع الصفحات
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            
+            // إظهار الصفحة المطلوبة
+            const targetPage = document.getElementById(pageId);
+            if (targetPage) {
+                targetPage.classList.add('active');
+                console.log('✅ تم عرض الصفحة:', pageId);
+            } else {
+                console.error('❌ الصفحة غير موجودة:', pageId);
+            }
+            
+            // تحديث حالة أزرار التنقل
+            updateNavButtons(pageId);
+        }
+        
+        // تحديث أزرار التنقل النشطة
+        function updateNavButtons(activePage) {
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-primary');
+                btn.classList.add('text-text');
+            });
+            
+            if (activePage === 'home-page') {
+                document.getElementById('nav-home').classList.add('text-primary');
+                document.getElementById('nav-home').classList.remove('text-text');
+            } else if (activePage === 'account-page') {
+                document.getElementById('nav-account').classList.add('text-primary');
+                document.getElementById('nav-account').classList.remove('text-text');
+            }
+        }
+        
+        // تحميل المنشورات
+        async function loadPosts() {
+            console.log('📬 تحميل المنشورات...');
+            const postsContainer = document.getElementById('posts-container');
+            
+            // إظهار حالة التحميل
+            postsContainer.innerHTML = `
+                <div class="text-center py-12">
+                    <div class="spinner mx-auto"></div>
+                    <p class="mt-4 text-accent">جاري تحميل المنشورات...</p>
+                </div>
+            `;
+            
+            try {
+                console.log('🔍 جلب البيانات من Supabase...');
+                const { data: posts, error } = await supabase
+                    .from('posts')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                
+                if (error) {
+                    console.error('❌ خطأ في تحميل المنشورات:', error);
+                    
+                    // عرض رسالة خطأ للمستخدم
+                    if (error.message.includes('policy')) {
+                        postsContainer.innerHTML = `
+                            <div class="text-center py-12">
+                                <div class="text-red-400 text-5xl mb-4">
+                                    <i class="fas fa-exclamation-triangle"></i>
+                                </div>
+                                <h3 class="text-xl font-bold mb-2">لا يمكن تحميل المنشورات</h3>
+                                <p class="text-accent mb-4">يبدو أن سياسات الأمان (RLS) غير مكتملة.</p>
+                                <p class="text-gray-400 text-sm">يرجى التأكد من تفعيل سياسات SELECT للمستخدمين المسجلين.</p>
+                            </div>
+                        `;
+                    } else {
+                        postsContainer.innerHTML = `
+                            <div class="text-center py-12">
+                                <p class="text-accent">حدث خطأ في تحميل المنشورات. يرجى المحاولة مرة أخرى.</p>
+                                <button onclick="loadPosts()" class="mt-4 bg-primary text-white px-4 py-2 rounded-lg">
+                                    <i class="fas fa-redo ml-2"></i> إعادة المحاولة
+                                </button>
+                            </div>
+                        `;
+                    }
+                    
+                    return;
+                }
+                
+                console.log('✅ عدد المنشورات المستلمة:', posts?.length || 0);
+                
+                // إذا لم تكن هناك منشورات
+                if (!posts || posts.length === 0) {
+                    postsContainer.innerHTML = `
+                        <div class="text-center py-12">
+                            <div class="text-primary text-5xl mb-4">
+                                <i class="fas fa-newspaper"></i>
+                            </div>
+                            <h3 class="text-xl font-bold mb-2">لا توجد منشورات بعد</h3>
+                            <p class="text-accent">كن أول من ينشر محتوى في المركز.</p>
+                            ${isAdminUser ? 
+                                '<button id="create-first-post" class="mt-4 bg-primary text-white px-6 py-3 rounded-lg btn-effect">إنشاء أول منشور</button>' : 
+                                ''}
+                        </div>
+                    `;
+                    
+                    // إضافة حدث لزر إنشاء أول منشور
+                    const createFirstPostBtn = document.getElementById('create-first-post');
+                    if (createFirstPostBtn) {
+                        createFirstPostBtn.addEventListener('click', () => showPage('admin-page'));
+                    }
+                    
+                    return;
+                }
+                
+                // عرض المنشورات
+                let postsHTML = '';
+                
+                posts.forEach((post, index) => {
+                    const date = new Date(post.created_at);
+                    const formattedDate = date.toLocaleDateString('ar-SA', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                    });
+                    
+                    postsHTML += `
+                        <div class="card rounded-2xl shadow-xl p-6 fade-in" style="animation-delay: ${index * 0.1}s">
+                            <div class="flex justify-between items-start mb-4">
+                                <h3 class="text-xl font-bold text-primary">${post.title || 'بدون عنوان'}</h3>
+                                <span class="text-sm text-accent bg-input/50 px-3 py-1 rounded-full">${formattedDate}</span>
+                            </div>
+                            <div class="text-right leading-relaxed">
+                                ${(post.content || 'لا يوجد محتوى').replace(/\n/g, '<br>')}
+                            </div>
+                            <div class="mt-6 pt-4 border-t border-gray-700 flex justify-between items-center">
+                                <div class="text-sm text-gray-400">
+                                    <i class="fas fa-user ml-1"></i> ${post.author_id ? 'مشرف' : 'مجهول'}
+                                </div>
+                                <div class="flex gap-3">
+                                    <button class="text-accent hover:text-primary">
+                                        <i class="fas fa-share"></i>
+                                    </button>
+                                    <button class="text-accent hover:text-primary">
+                                        <i class="fas fa-heart"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                postsContainer.innerHTML = postsHTML;
+                console.log('✅ تم تحميل المنشورات بنجاح');
+                
+            } catch (error) {
+                console.error('❌ خطأ غير متوقع في تحميل المنشورات:', error);
+                postsContainer.innerHTML = `
+                    <div class="text-center py-12">
+                        <p class="text-accent">حدث خطأ غير متوقع. يرجى تحديث الصفحة.</p>
+                        <button onclick="location.reload()" class="mt-4 bg-primary text-white px-4 py-2 rounded-lg">
+                            <i class="fas fa-redo ml-2"></i> تحديث الصفحة
+                        </button>
+                    </div>
+                `;
+            }
+        }
+        
+        // إنشاء منشور جديد
+        async function createPost(event) {
+            event.preventDefault();
+            
+            if (!isAdminUser) {
+                showAdminErrorMessage('غير مسموح لك بنشر منشورات.');
+                return;
+            }
+            
+            const title = document.getElementById('post-title').value;
+            const content = document.getElementById('post-content').value;
+            const publishBtn = document.getElementById('publish-btn');
+            const publishBtnText = document.getElementById('publish-btn-text');
+            const publishSpinner = document.getElementById('publish-spinner');
+            
+            // التحقق من البيانات
+            if (!title.trim() || !content.trim()) {
+                showAdminErrorMessage('يرجى ملء جميع الحقول المطلوبة');
+                return;
+            }
+            
+            console.log('📝 إنشاء منشور جديد:', title);
+            
+            // إظهار حالة التحميل
+            publishBtn.disabled = true;
+            publishBtnText.classList.add('hidden');
+            publishSpinner.classList.remove('hidden');
+            
+            // إخفاء الرسائل السابقة
+            document.getElementById('admin-error').classList.add('hidden');
+            document.getElementById('admin-success').classList.add('hidden');
+            
+            try {
+                const { data, error } = await supabase
+                    .from('posts')
+                    .insert([
+                        {
+                            title,
+                            content,
+                            author_id: currentUser.id
+                        }
+                    ]);
+                
+                if (error) throw error;
+                
+                console.log('✅ تم نشر المنشور بنجاح');
+                showAdminSuccessMessage('تم نشر المنشور بنجاح!');
+                
+                // إعادة تعيين النموذج
+                document.getElementById('post-form').reset();
+                
+                // الانتقال إلى الصفحة الرئيسية بعد 2 ثوان
+                setTimeout(() => {
+                    showPage('home-page');
+                }, 2000);
+                
+            } catch (error) {
+                console.error('❌ خطأ في إنشاء المنشور:', error);
+                showAdminErrorMessage('حدث خطأ أثناء نشر المنشور. يرجى المحاولة مرة أخرى.');
+            } finally {
+                // إعادة تعيين حالة الزر
+                publishBtn.disabled = false;
+                publishBtnText.classList.remove('hidden');
+                publishSpinner.classList.add('hidden');
+            }
+        }
+        
+        // عرض الإشعارات
+        function showNotifications() {
+            alert('صفحة الإشعارات قيد التطوير. ستتوفر قريباً!');
+        }
+        
+        // وظائف المساعدة
+        function showErrorMessage(message) {
+            console.error('❌ عرض رسالة خطأ:', message);
+            const errorDiv = document.getElementById('login-error');
+            const errorText = document.getElementById('login-error-text');
+            
+            errorText.textContent = message;
+            errorDiv.classList.remove('hidden');
+            
+            // إخفاء الرسالة بعد 5 ثوان
+            setTimeout(() => {
+                errorDiv.classList.add('hidden');
+            }, 5000);
+        }
+        
+        function showSuccessMessage(message) {
+            console.log('✅ عرض رسالة نجاح:', message);
+            const successDiv = document.getElementById('login-success');
+            const successText = document.getElementById('login-success-text');
+            
+            successText.textContent = message;
+            successDiv.classList.remove('hidden');
+            
+            // إخفاء الرسالة بعد 5 ثوان
+            setTimeout(() => {
+                successDiv.classList.add('hidden');
+            }, 5000);
+        }
+        
+        function showAdminErrorMessage(message) {
+            const errorDiv = document.getElementById('admin-error');
+            const errorText = document.getElementById('admin-error-text');
+            
+            errorText.textContent = message;
+            errorDiv.classList.remove('hidden');
+        }
+        
+        function showAdminSuccessMessage(message) {
+            const successDiv = document.getElementById('admin-success');
+            const successText = document.getElementById('admin-success-text');
+            
+            successText.textContent = message;
+            successDiv.classList.remove('hidden');
+        }
+        
+        function hideMessages() {
+            document.getElementById('login-error').classList.add('hidden');
+            document.getElementById('login-success').classList.add('hidden');
+        }
+        
+        function getAuthErrorMessage(error) {
+            console.log('🔍 تحليل رسالة الخطأ:', error);
+            
+            if (error.includes('Invalid login credentials')) {
+                return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+            } else if (error.includes('Email not confirmed')) {
+                return 'لم يتم تأكيد البريد الإلكتروني بعد. يرجى التحقق من بريدك الإلكتروني.';
+            } else if (error.includes('User already registered')) {
+                return 'هذا البريد الإلكتروني مسجل بالفعل.';
+            } else if (error.includes('Password should be at least')) {
+                return 'كلمة المرور يجب أن تكون على الأقل 6 أحرف.';
+            } else if (error.includes('rate limit')) {
+                return 'تم تجاوز عدد المحاولات المسموح بها. يرجى الانتظار قليلاً.';
+            } else {
+                return 'حدث خطأ في المصادقة. يرجى المحاولة مرة أخرى.';
+            }
+        }
+        
+        // إضافة أسلوب CSS للرسائل المتحركة
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes fadeIn {
+                from { opacity: 0; transform: translateY(-10px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+            
+            .animate-fadeIn {
+                animation: fadeIn 0.3s ease-out;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
